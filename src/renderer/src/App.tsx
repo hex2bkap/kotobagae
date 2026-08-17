@@ -18,6 +18,7 @@ import { TbIcon, ICONS } from './components/TbIcon'
 import { basename } from './utils/path'
 import type { AppSettings } from '../../shared/settings-types'
 import { DEFAULT_SETTINGS, MAX_ACTIVE_DICTS } from '../../shared/settings-types'
+import { indentChar, isUntitledDocEmpty, emptyDocInit } from '../../shared/indent'
 
 const APP_NAME = 'コトバガエ'
 
@@ -697,7 +698,10 @@ function App(): JSX.Element {
     return {
       id: newTabId(),
       filePath: null,
-      editorState: EditorState.create({ doc: '', extensions: extensionsRef.current! }),
+      editorState: EditorState.create({
+        ...emptyDocInit(settingsRef.current?.display ?? DEFAULT_SETTINGS.display),
+        extensions: extensionsRef.current!
+      }),
       sessionStartChars: 0,
       dirty: false,
       missing: false,
@@ -1088,10 +1092,25 @@ function App(): JSX.Element {
       if (update.docChanged) {
         const activeId = activeTabIdRef.current
         const activeTab = tabsRef.current.find((t) => t.id === activeId)
-        if (activeTab && !activeTab.dirty && !activeTab.missing) {
-          setTabs((prev) =>
-            prev.map((t) => (t.id === activeId ? { ...t, dirty: true } : t))
-          )
+        const disp = settingsRef.current?.display
+        if (activeTab && !activeTab.missing) {
+          if (disp?.autoIndent && activeTab.filePath === null) {
+            // 字下げ ON の無題タブは「空／字下げ1文字だけ」を空とみなし、dirty を内容に追従させる。
+            // 大きな未保存原稿での toString を避けるため、長さ1以下のときだけ内容を見る。
+            const empty = update.state.doc.length <= 1 &&
+              isUntitledDocEmpty(update.state.doc.toString(), disp)
+            const nextDirty = !empty
+            if (nextDirty !== activeTab.dirty) {
+              setTabs((prev) =>
+                prev.map((t) => (t.id === activeId ? { ...t, dirty: nextDirty } : t))
+              )
+            }
+          } else if (!activeTab.dirty) {
+            // 従来どおり（OFF・名前付きタブ）：一度だけ dirty=true に立てる
+            setTabs((prev) =>
+              prev.map((t) => (t.id === activeId ? { ...t, dirty: true } : t))
+            )
+          }
         }
       }
 
@@ -1180,13 +1199,23 @@ function App(): JSX.Element {
       }
     })
 
+    // Enter：字下げ設定 OFF なら素の改行（＝従来と完全一致）。ON なら改行後に字下げ1文字を挿入。
+    // popupKeymap の Enter が precedence 上位のため、候補ポップアップ表示中はここに来ない（候補確定のまま）。
+    const insertNewlineWithIndent = (view: EditorView): boolean => {
+      const disp = settingsRef.current?.display
+      if (!disp?.autoIndent) return insertNewline(view)
+      const ch = indentChar(disp.autoIndentWidth)
+      view.dispatch({ ...view.state.replaceSelection('\n' + ch), scrollIntoView: true })
+      return true
+    }
+
     const sharedExtensions: Extension[] = [
       history(),
       lineNumbers(),
       highlightActiveLine(),
       searchKeymap,
       popupKeymap,
-      keymap.of([{ key: 'Enter', run: insertNewline }]),
+      keymap.of([{ key: 'Enter', run: insertNewlineWithIndent }]),
       keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
       // @codemirror/search: ハイライト機構のみ使用。パネルUIはカスタムReactパネルで代替
       search({ createPanel: () => ({ dom: document.createElement('div') }) }),
@@ -1231,8 +1260,24 @@ function App(): JSX.Element {
     let restoredForFlush: Tab[] = []
     ;(async () => {
       try {
-        const session = await window.api.loadSession()
-        if (!session || session.tabs.length === 0) { view.focus(); return }
+        // 起動時は settingsRef がまだ null のことがあるため、字下げ判定用に設定を直接読む。
+        const [session, startupSettings] = await Promise.all([
+          window.api.loadSession(),
+          window.api.settings.load()
+        ])
+        const startupDisp = startupSettings.display
+
+        if (!session || session.tabs.length === 0) {
+          // セッション無し（初回起動 等）＝初期タブが残る。字下げ ON ならその初期タブを字下げ済みにする。
+          // setState はトランザクションを発行しないため dirty は false のまま（＝空扱い）。
+          if (startupDisp.autoIndent) {
+            const st = EditorState.create({ ...emptyDocInit(startupDisp), extensions: sharedExtensions })
+            view.setState(st)
+            setTabs((prev) => prev.map((t) => (t.id === initialTab.id ? { ...t, editorState: st } : t)))
+          }
+          view.focus()
+          return
+        }
 
         // self-heal: session.json に焼き付いた幽霊辞書（実在しない辞書名）を復元時に落とす。
         // dictList(state) は別 effect で遅延ロードされ順序保証が無いため、権威ある一覧を直接取得する。
@@ -1247,9 +1292,10 @@ function App(): JSX.Element {
           ).filter((n) => existingDicts.includes(n)).slice(0, MAX_ACTIVE_DICTS)
 
           if (!st.filePath) {
+            // 無題タブの内容はセッションに保存されない＝復元時は常に空。字下げ ON なら字下げ済みで始める。
             restoredTabs.push({
               id: newTabId(), filePath: null,
-              editorState: EditorState.create({ doc: '', extensions: sharedExtensions }),
+              editorState: EditorState.create({ ...emptyDocInit(startupDisp), extensions: sharedExtensions }),
               dirty: false, missing: false, dictNames,
               sessionStartChars: 0
             })

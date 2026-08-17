@@ -23,6 +23,8 @@ export interface AppSettings {
     textColorDark: string     // ダーク/墨夜テーマ用文字色（既定 ''=テーマ既定値）
     boldText: boolean         // 全文太字
     wordWrap: boolean         // 折り返し
+    autoIndent: boolean       // 段落の始めに字下げを物理挿入する（既定 false）
+    autoIndentWidth: 'full' | 'half'  // 字下げ幅（full=U+3000／half=U+0020。既定 'full'）
   }
   // M7: グローバル辞書優先度（管理画面で設定。先頭が最優先）
   dictPriorityOrder: string[]
@@ -44,7 +46,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     textColorLight: '',
     textColorDark: '',
     boldText: false,
-    wordWrap: true
+    wordWrap: true,
+    autoIndent: false,
+    autoIndentWidth: 'full'
   },
   dictPriorityOrder: [],
   defaultDictNames: []

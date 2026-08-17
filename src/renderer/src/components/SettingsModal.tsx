@@ -181,6 +181,28 @@ export function SettingsModal({ dictList, priorityOrder, onClose, onSave }: Prop
               label="折り返し"
             />
 
+            <CheckRow
+              checked={settings.display.autoIndent}
+              onChange={(v) => setDisplay({ autoIndent: v })}
+              label="段落の始めに字下げを入れる"
+            />
+            <p style={{ margin: '-4px 0 6px 22px', fontSize: 11, color: 'var(--kg-text-muted)' }}>
+              日本語の小説・原稿の作法。改行のたびに行頭へスペースを入れます（既定はオフ）。
+            </p>
+            {settings.display.autoIndent && (
+              <div style={{ ...rowStyle, marginLeft: 22 }}>
+                <label style={{ fontSize: 13, color: 'var(--kg-text-primary)' }}>字下げの幅</label>
+                <select
+                  value={settings.display.autoIndentWidth}
+                  onChange={(e) => setDisplay({ autoIndentWidth: e.target.value as AppSettings['display']['autoIndentWidth'] })}
+                  style={selectStyle}
+                >
+                  <option value="full">全角スペース1つ</option>
+                  <option value="half">半角スペース1つ</option>
+                </select>
+              </div>
+            )}
+
             <div style={{ borderTop: '1px solid var(--kg-border)', marginTop: 8, paddingTop: 10 }}>
               <p style={{ margin: '0 0 6px', fontSize: 12, color: 'var(--kg-text-secondary)', fontWeight: 'bold' }}>執筆の進捗</p>
               <CheckRow

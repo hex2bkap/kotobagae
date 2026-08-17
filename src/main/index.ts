@@ -83,7 +83,9 @@ function loadSettings(): AppSettings {
         textColorLight: p.display?.textColorLight ?? DEFAULT_SETTINGS.display.textColorLight,
         textColorDark: p.display?.textColorDark ?? DEFAULT_SETTINGS.display.textColorDark,
         boldText: p.display?.boldText ?? DEFAULT_SETTINGS.display.boldText,
-        wordWrap: p.display?.wordWrap ?? DEFAULT_SETTINGS.display.wordWrap
+        wordWrap: p.display?.wordWrap ?? DEFAULT_SETTINGS.display.wordWrap,
+        autoIndent: p.display?.autoIndent ?? DEFAULT_SETTINGS.display.autoIndent,
+        autoIndentWidth: p.display?.autoIndentWidth ?? DEFAULT_SETTINGS.display.autoIndentWidth
       },
       dictPriorityOrder: Array.isArray(p.dictPriorityOrder) ? p.dictPriorityOrder : [],
       defaultDictNames: (() => {

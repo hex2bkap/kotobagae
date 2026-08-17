@@ -37,6 +37,8 @@ interface SettingsData {
     textColorDark: string
     boldText: boolean
     wordWrap: boolean
+    autoIndent: boolean
+    autoIndentWidth: 'full' | 'half'
   }
   dictPriorityOrder: string[]
   defaultDictNames: string[]
