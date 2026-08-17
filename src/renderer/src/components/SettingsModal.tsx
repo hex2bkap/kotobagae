@@ -184,11 +184,8 @@ export function SettingsModal({ dictList, priorityOrder, onClose, onSave }: Prop
             <CheckRow
               checked={settings.display.autoIndent}
               onChange={(v) => setDisplay({ autoIndent: v })}
-              label="段落の始めに字下げを入れる"
+              label="段落の始めに字下げを入れる（既定はオフ）"
             />
-            <p style={{ margin: '-4px 0 6px 22px', fontSize: 11, color: 'var(--kg-text-muted)' }}>
-              日本語の小説・原稿の作法。改行のたびに行頭へスペースを入れます（既定はオフ）。
-            </p>
             {settings.display.autoIndent && (
               <div style={{ ...rowStyle, marginLeft: 22 }}>
                 <label style={{ fontSize: 13, color: 'var(--kg-text-primary)' }}>字下げの幅</label>
