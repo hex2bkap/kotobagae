@@ -19,6 +19,7 @@ import { basename } from './utils/path'
 import type { AppSettings } from '../../shared/settings-types'
 import { DEFAULT_SETTINGS, MAX_ACTIVE_DICTS } from '../../shared/settings-types'
 import { indentChar, isUntitledDocEmpty, emptyDocInit } from '../../shared/indent'
+import { splitDroppedPaths } from '../../shared/dropFilter'
 
 const APP_NAME = 'コトバガエ'
 
@@ -995,6 +996,68 @@ function App(): JSX.Element {
   const openIncomingFilePathRef = useRef(openIncomingFilePath)
   openIncomingFilePathRef.current = openIncomingFilePath
 
+  // ── ファイルのドロップ：新しいタブで開く（今のタブの本文には触らない） ──────
+  // openIncomingFilePath と同じ流れ（既存タブなら切替／無ければ「開く」と同じ読み込み＝文字コード自動判定）。
+  // ただし読めなかったら missing タブを作らず 'failed' を返す（呼び元が flash でまとめて知らせる）。
+  const openDroppedFilePath = useCallback(async (
+    filePath: string
+  ): Promise<'opened' | 'switched' | 'same' | 'failed'> => {
+    const existing = tabsRef.current.find((t) => t.filePath === filePath)
+    if (existing) {
+      if (existing.id === activeTabIdRef.current) return 'same'
+      await switchTab(existing.id)
+      return 'switched'
+    }
+    const fileData = await window.api.openFilePath(filePath)
+    if (!fileData) return 'failed'
+    await openFileAsNewTab(filePath, fileData.content)
+    return 'opened'
+  }, [switchTab, openFileAsNewTab])
+
+  const handleFileDrop = useCallback(async (paths: string[]) => {
+    closePopupRef.current()
+    const { open, rejected } = splitDroppedPaths(paths)
+    const failed: string[] = []
+    for (const p of open) {
+      const prevId = activeTabIdRef.current
+      const r = await openDroppedFilePath(p)
+      if (r === 'failed') { failed.push(basename(p)); continue }
+      // 次のファイルを開く前に、React が新しいタブを反映し終える（activeTabIdRef が進む）のを待つ。
+      // 古い activeTabIdRef のまま次を開くと、表示中の本文を元のタブへ書き戻してしまうため（安全側の待ち）
+      for (let i = 0; i < 50 && r !== 'same' && activeTabIdRef.current === prevId; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      }
+    }
+    const msgs: string[] = []
+    if (failed.length > 0) msgs.push(`ファイルを開けませんでした：${failed.join('、')}`)
+    if (rejected.length > 0) msgs.push('テキストファイル（.txt / .md）をドロップしてください')
+    if (msgs.length > 0) showFlash(msgs.join('　'), 3000)
+  }, [openDroppedFilePath, showFlash])
+
+  const handleFileDropRef = useRef(handleFileDrop)
+  handleFileDropRef.current = handleFileDrop
+
+  // メイン窓のどこに落としても同じ（エディタ・タブ列・ツールバー・ステータスバー）。
+  // 横取りするのは「ファイル」が運ばれてきたときだけ＝文字のドラッグは既定どおり。
+  // エディタ上の drop は CodeMirror の domEventHandlers で既定（中身の貼り付け）だけ止め、ここへバブルさせて開く。
+  useEffect(() => {
+    const isFileDrag = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files')
+    const onDragOver = (e: DragEvent): void => { if (isFileDrag(e)) e.preventDefault() }
+    const onDrop = (e: DragEvent): void => {
+      if (!isFileDrag(e)) return
+      e.preventDefault()
+      // files は drop イベント中にしか読めないので、ここで同期的にパスへ変換する
+      const paths = Array.from(e.dataTransfer?.files ?? []).map((f) => window.api.getDroppedFilePath(f))
+      handleFileDropRef.current(paths)
+    }
+    document.addEventListener('dragover', onDragOver)
+    document.addEventListener('drop', onDrop)
+    return () => {
+      document.removeEventListener('dragover', onDragOver)
+      document.removeEventListener('drop', onDrop)
+    }
+  }, [])
+
   // ── 起動ファイル／2重起動でファイルを受け取る ───────────────────────────
 
   useEffect(() => {
@@ -1196,7 +1259,11 @@ function App(): JSX.Element {
           triggerSearchRef.current(view)
         }
         return false
-      }
+      },
+      // ファイルのドロップ：CodeMirror の既定（ファイル中身をカーソル位置へ貼り付け）を止める。true を返すと
+      // CodeMirror が preventDefault し、イベントは document へバブルして新しいタブで開かれる（App の drop リスナー）。
+      // 文字のドラッグ（Files を含まない）は false＝既定の移動・挿入のまま
+      drop: (e) => !!e.dataTransfer?.types.includes('Files')
     })
 
     // Enter：字下げ設定 OFF なら素の改行（＝従来と完全一致）。ON なら改行後に字下げ1文字を挿入。

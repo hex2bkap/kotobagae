@@ -219,6 +219,8 @@ function createOrFocusDictWindow(): void {
   })
   dictWindow.on('closed', () => { dictWindow = null })
 
+  guardWindowNavigation(dictWindow)
+
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     dictWindow.loadURL(process.env['ELECTRON_RENDERER_URL'] + '/dict.html')
   } else {
@@ -352,6 +354,15 @@ function buildDictMenu(): void {
 
 // ── ウィンドウ作成 ────────────────────────────────────────────────────────────
 
+// ページ側が受け止めなかったファイルのドロップ等で、窓がそのファイルの表示へ移動するのを封じる
+// （起きるとアプリ画面が消え未保存の原稿が危ない）。main からの loadURL／webContents.reload は will-navigate を出さない。
+// ただし renderer の location.reload()（開発時の Vite のフルリロード）は同じ URL への will-navigate を出すため、それだけは通す
+function guardWindowNavigation(win: BrowserWindow): void {
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== win.webContents.getURL()) e.preventDefault()
+  })
+}
+
 function createWindow(): void {
   const bounds = currentSettings.windowBounds
     ? clampBounds(currentSettings.windowBounds)
@@ -408,6 +419,8 @@ function createWindow(): void {
     shell.openExternal(details.url)
     return { action: 'deny' }
   })
+
+  guardWindowNavigation(mainWindow)
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])

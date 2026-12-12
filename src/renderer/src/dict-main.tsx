@@ -5,6 +5,12 @@ import '@fontsource/noto-sans-jp/700.css'
 import './styles.css'
 import { DictManagerApp } from './DictManagerApp'
 
+// 辞書管理ウィンドウではファイルのドロップを受け止めて何もしない（窓の切り替わり事故の封じ）。
+// 文字のドラッグ（Files を含まない）は既定どおり＝入力欄への文字ドロップは壊さない
+const isFileDrag = (e: DragEvent): boolean => !!e.dataTransfer?.types.includes('Files')
+document.addEventListener('dragover', (e) => { if (isFileDrag(e)) e.preventDefault() })
+document.addEventListener('drop', (e) => { if (isFileDrag(e)) e.preventDefault() })
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <DictManagerApp />

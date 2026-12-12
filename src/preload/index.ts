@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
 const api = {
@@ -15,6 +15,11 @@ const api = {
       content: string
       encoding: string
     } | null>,
+
+  // ドロップされた File の実パス（Electron 32 で File.path が消えるため webUtils を使う）。実体の無い File は ''
+  getDroppedFilePath: (file: File): string => {
+    try { return webUtils.getPathForFile(file) } catch { return '' }
+  },
 
   saveFile: (filePath: string, content: string) =>
     ipcRenderer.invoke('file:save', filePath, content) as Promise<{
