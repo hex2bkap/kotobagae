@@ -142,6 +142,7 @@ const PANE_HEADER: React.CSSProperties = {
 
 const PANE_BTN: React.CSSProperties = {
   fontSize: 12,
+  fontWeight: 500, // 同梱 400 だと 12px で細く・かすれる。大きさ・余白は変えず太さだけ（dict-main で 500 を読込）
   padding: '2px 8px',
   border: '1px solid var(--kg-border)',
   borderRadius: 3,
