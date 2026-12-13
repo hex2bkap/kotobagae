@@ -257,9 +257,10 @@ const iconBtnStyle: React.CSSProperties = {
 }
 
 // 閉じる×だけ見つけやすく：大きめの字・本文色・ホバーで背景（ツールバーの .kg-tb-btn:hover と同じトークン）。共通の iconBtnStyle は変えない
+// 右端に寄せない（▼置換の隣）＝窓を横に広げても目線の中に入るように。案内文字は足さない（2026-12-13 本人決定）
 const closeBtnStyle: React.CSSProperties = {
   ...iconBtnStyle,
-  marginLeft: 'auto', fontSize: 16, lineHeight: '18px', padding: '1px 8px',
+  fontSize: 16, lineHeight: '18px', padding: '1px 8px',
   color: 'var(--kg-text-primary)'
 }
 
