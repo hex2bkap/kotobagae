@@ -267,10 +267,12 @@ function App(): JSX.Element {
   const activeTabIdRef = useRef<string | null>(activeTabId)
   const popupRef = useRef<PopupState | null>(popup)
   const focusModeRef = useRef(focusMode)
+  const showSearchRef = useRef(showSearch)
   tabsRef.current = tabs
   activeTabIdRef.current = activeTabId
   popupRef.current = popup
   focusModeRef.current = focusMode
+  showSearchRef.current = showSearch
 
   // 起動ファイルのオープンとセッション復元の競合対策（案A）：
   // 復元が完了するまで起動ファイル open を保留し、完了後に非破壊 append する。
@@ -632,6 +634,12 @@ function App(): JSX.Element {
   openSearchRef.current = (withReplace: boolean) => {
     setShowSearch(true)
     setShowReplace(withReplace)
+  }
+  // 検索パネルを閉じる（×ボタン・入力欄の Esc・本文の Esc で共通）
+  const closeSearchRef = useRef<() => void>(() => {})
+  closeSearchRef.current = () => {
+    setShowSearch(false)
+    setShowReplace(false)
   }
 
   // ── 簡易登録（RegisterModal を使う） ────────────────────────────────
@@ -1224,6 +1232,17 @@ function App(): JSX.Element {
           return true
         }
       },
+      // 本文フォーカス時の Esc で検索パネルを閉じる（上の候補ポップアップの Escape が先に評価される）。
+      // 集中モード中・モーダル等が開いている間は false＝既存の Esc 挙動（集中モード脱出＝Bug3）に任せる
+      {
+        key: 'Escape',
+        run: () => {
+          if (popupRef.current || focusModeRef.current || overlayOpenRef.current) return false
+          if (!showSearchRef.current) return false
+          closeSearchRef.current()
+          return true
+        }
+      },
       {
         key: 'Mod-d',
         run: () => { handleQuickRegisterRef.current(); return true }
@@ -1543,10 +1562,7 @@ function App(): JSX.Element {
           show={showSearch}
           showReplace={showReplace}
           onToggleReplace={() => setShowReplace((v) => !v)}
-          onClose={() => {
-            setShowSearch(false)
-            setShowReplace(false)
-          }}
+          onClose={() => closeSearchRef.current()}
         />
       </div>
 

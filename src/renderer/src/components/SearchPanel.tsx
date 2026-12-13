@@ -215,7 +215,13 @@ export function SearchPanel({ viewRef, show, showReplace, onToggleReplace, onClo
         <button onClick={onToggleReplace} title="置換を表示/非表示" style={{ ...iconBtnStyle, fontSize: 11 }}>
           {showReplace ? '▲' : '▼'}置換
         </button>
-        <button onClick={onClose} title="閉じる (Esc)" style={{ ...iconBtnStyle, marginLeft: 'auto' }}>×</button>
+        <button
+          onClick={onClose}
+          title="閉じる (Esc)"
+          style={closeBtnStyle}
+          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--kg-accent-soft)')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = 'none')}
+        >×</button>
       </div>
 
       {/* 置換行 */}
@@ -248,6 +254,13 @@ const iconBtnStyle: React.CSSProperties = {
   background: 'none', border: '1px solid var(--kg-border)', borderRadius: 3,
   cursor: 'pointer', padding: '2px 7px', fontSize: 13,
   color: 'var(--kg-text-secondary)'
+}
+
+// 閉じる×だけ見つけやすく：大きめの字・本文色・ホバーで背景（ツールバーの .kg-tb-btn:hover と同じトークン）。共通の iconBtnStyle は変えない
+const closeBtnStyle: React.CSSProperties = {
+  ...iconBtnStyle,
+  marginLeft: 'auto', fontSize: 16, lineHeight: '18px', padding: '1px 8px',
+  color: 'var(--kg-text-primary)'
 }
 
 const actionBtnStyle: React.CSSProperties = {
