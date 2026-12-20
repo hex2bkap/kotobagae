@@ -1,6 +1,6 @@
 {
   "name": "kotobagae",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "作品ごとに辞書を切り替えられる日本語創作執筆向けテキストエディタ",
   "main": "./out/main/index.js",
   "author": "hex2bkap",
